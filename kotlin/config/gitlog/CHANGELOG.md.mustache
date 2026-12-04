@@ -1,0 +1,26 @@
+# Changelog
+
+All notable changes to this project are documented in this file.
+
+{{#tags}}
+
+{{#version}}## {{version}} ({{#releaseDate}}{{#formatDate}}{{releaseDate}}|yyyy-MM-dd{{/formatDate}}{{/releaseDate}}){{/version}}{{^version}}## Unreleased{{/version}}
+{{#sections}}
+
+### {{title}}
+
+{{#commits}}
+- {{#commitScope}}**{{commitScope}}**: {{/commitScope}}{{& commitSubject}} ([{{hash8}}]({{commitUrl}}))
+{{/commits}}
+
+{{/sections}}
+{{^sections}}
+
+No update notes.
+
+{{/sections}}
+{{/tags}}
+{{^tags}}
+
+No contents.
+{{/tags}}

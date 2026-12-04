@@ -1,0 +1,20 @@
+openapi: 3.0.3
+info:
+  title: Time Deposit API
+  description: |
+    The REST API for a time deposit (savings) product.
+  version: 1.0.0
+
+servers:
+  - url: http://localhost:8080
+    description: Local
+
+tags:
+  - name: time-deposits
+    description: Time deposit operations
+
+paths: {}
+
+
+components:
+  schemas: {}
