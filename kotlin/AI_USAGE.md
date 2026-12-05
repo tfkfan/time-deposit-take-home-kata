@@ -307,3 +307,165 @@ already synced to the main specs. The user chose "Archive now", so I moved
 
 **Result:** No active changes remain. `openspec validate --specs` still passes (3 specs,
 0 failed).
+
+## 2026-12-05 Propose add-configurable-interest-rules (OpenSpec)
+
+**Prompt:** /openspec-propose Make sources around TimeDepositCalculator.kt extensible according open-closed principle, InterestCalculator interface and Drools based (changes allowed). Integrate drools rules.
+
+**Actions:** Ran the `openspec-propose` workflow. Reused the empty `add-configurable-interest-rules`
+change and authored its four spec-driven artifacts: `proposal.md` (why/what/capabilities),
+`specs/interest-calculation/spec.md` (new capability delta: selectable engine, externalized rules,
+parity), `design.md` (single-method `InterestCalculator`, legacy wrapper, Drools engine computing
+raw interest with Kotlin applying rounding, per-call `KieSession`, engine selection via
+`app.interest.calculator`), and `tasks.md` (11 tasks). Verified Drools 10.2.0 is resolvable from
+Maven Central.
+
+**Result:** `openspec validate --changes --strict` passes; the change reports 4/4 artifacts
+complete and ready to apply.
+
+## 2026-12-05 Apply add-configurable-interest-rules (OpenSpec)
+
+**Prompt:** /openspec-apply-change
+
+**Actions:** Ran the `openspec-apply-change` workflow. Added `org.drools:drools-engine` and
+`org.drools:drools-mvel` 10.2.0 to `pom.xml`. Finalized `InterestCalculator` to a single
+`updateBalance` method and rewrote `LegacyInterestCalculator` as a `@Component` wrapping the
+unchanged `TimeDepositCalculator`. Added `InterestRequest`, `DroolsInterestCalculator` (builds a
+`KieContainer` from `rules/interest-rules.drl`, per-call `KieSession`, applies `BigDecimal(double)` +
+`HALF_UP` rounding), and `rules/interest-rules.drl`. Added `InterestCalculatorConfiguration`
+(`@Primary` bean selected by `app.interest.calculator`, default `drools`) and switched
+`TimeDepositService` to constructor-inject `InterestCalculator`. Added tests:
+`LegacyInterestCalculatorTest`, `DroolsInterestCalculatorTest`, `InterestCalculatorConfigurationTest`,
+`InterestCalculatorParityTest`; updated `TimeDepositServiceTest`.
+
+**Result:** `mvn clean test` passes (60 tests, 0 failures) and `mvn -Pcucumber test` passes
+(8 scenarios, 0 failures). A stale `target/classes/db/migration/V3__plan_type_enum.sql` (a prior
+build's leftover, absent from `src/`) had to be cleared with `mvn clean` — it added a check
+constraint rejecting the `gold` seed row. Recorded the new assumptions in `ASSUMPTIONS.md`.
+
+## 2026-12-05 Update add-configurable-interest-rules and propose fix-interest-rule-tests (OpenSpec)
+
+**Prompt:** /openspec-update-change Change add-configurable-interest-rules change according to new sources changes around TimeDepositService.kt and interest-rules.drl. Tests are wrong now - make a new change proposal to fix them.
+
+**Actions:** Reconciled the `add-configurable-interest-rules` change with the drifted working
+tree: `TimeDepositService` now injects both `DroolsInterestCalculator` and
+`LegacyInterestCalculator` and partitions deposits by plan type/age (legacy-eligible
+basic/student/premium → legacy engine; everything else → Drools engine), the
+`InterestCalculatorConfiguration` (`app.interest.calculator` selection) was removed, and
+`interest-rules.drl` now has `[Hardcoded]` awareness rules (empty actions) plus new supersonic
+(7% after 60 days) and divine (10% after 90 days) rules. Updated its proposal.md, design.md,
+`specs/interest-calculation/spec.md`, and tasks.md accordingly. Then created the new
+`fix-interest-rule-tests` change (proposal, `specs/test-automation/spec.md` delta, design,
+tasks) to fix the DRL `Supersonic` rule's `planType` typo and realign
+`DroolsInterestCalculatorTest`, `InterestCalculatorParityTest`, `TimeDepositServiceTest`, and
+the Cucumber feature with the new behavior.
+
+**Result:** `openspec validate --changes --strict` passes (2 changes, 0 failed); both changes
+report 4/4 artifacts complete. No code was edited — the DRL typo fix and test rewrites are
+tasks in `fix-interest-rule-tests` to be applied via `/openspec-apply-change`. Could not run
+`mvn test` here: the `git-build-hook` plugin fails writing `.git/config.lock` on the read-only
+filesystem.
+
+## 2026-12-05 Apply fix-interest-rule-tests (OpenSpec)
+
+**Prompt:** /openspec-apply-change fix-interest-rule-tests
+
+**Actions:** Implemented the `fix-interest-rule-tests` change. Corrected the `Supersonic plan
+monthly interest` rule in `interest-rules.drl` to match `planType == "supersonic"` (was
+`"divine"`). Rewrote `DroolsInterestCalculatorTest` to assert supersonic `100000.00` →
+`100583.33` (as of 2024-03-15) and divine `100000.00` → `100833.33` (as of 2024-04-15), plus
+a legacy plan type earning nothing through Drools. Deleted `InterestCalculatorParityTest`.
+Extended `TimeDepositServiceTest` with a new-plan routing test. Added supersonic/divine
+scenarios to `time-deposits.feature`. Updated the `ASSUMPTIONS.md` interest section (two
+cooperating engines, no more `app.interest.calculator`/parity notes). Ran the builds with
+`-Dgitbuildhook.gitconfig.skip=true` because the repo's `.git` is read-only.
+
+**Result:** `mvn clean test` passes (53 tests, 0 failures, including Testcontainers integration
+tests) and `mvn -Pcucumber test` passes (10 scenarios, including the new supersonic/divine
+ones) with `TESTCONTAINERS_RYUK_DISABLED=true`. All 7 tasks complete.
+
+## 2026-12-05 Sync add-configurable-interest-rules specs to main specs (OpenSpec)
+
+**Prompt:** /openspec-sync-specs add-configurable-interest-rules
+
+**Actions:** Ran the `openspec-sync-specs` workflow. The single delta spec
+`specs/interest-calculation/spec.md` was a new capability with a `## Purpose` and four
+`## ADDED Requirements` (routing, externalization, legacy behavior, new plan types). No
+`interest-calculation` main spec existed, so I created
+`openspec/specs/interest-calculation/spec.md` from the delta's Purpose (verbatim) and its
+ADDED requirements merged under a single `## Requirements` section (no delta-operation
+headers).
+
+**Result:** `openspec validate --specs` (and `--strict`) passes: 4 specs, 0 failed.
+
+## 2026-12-05 Archive add-configurable-interest-rules (OpenSpec)
+
+**Prompt:** /openspec-archive-change add-configurable-interest-rules
+
+**Actions:** Ran the `openspec-archive-change` workflow. All four planning artifacts were
+`done`; 9/9 tasks complete. The `interest-calculation` delta spec was already synced to the
+main specs (previous step). The user chose "Archive now", so I moved
+`openspec/changes/add-configurable-interest-rules` to
+`openspec/changes/archive/2026-12-05-add-configurable-interest-rules` (preserving its
+proposal/design/tasks and the `interest-calculation` delta spec).
+
+**Result:** `fix-interest-rule-tests` is now the only active change. Main specs still pass
+validation (4 specs).
+
+## 2026-12-05 Archive fix-interest-rule-tests (OpenSpec)
+
+**Prompt:** /openspec-archive-change fix-interest-rule-tests
+
+**Actions:** Ran the `openspec-archive-change` workflow. All four planning artifacts were
+`done`; 7/7 tasks complete. The `test-automation` delta spec (one ADDED requirement
+"Interest rules are covered by acceptance scenarios") was not yet synced, so I merged that
+requirement into `openspec/specs/test-automation/spec.md` (the user chose "Sync now"), then
+moved `openspec/changes/fix-interest-rule-tests` to
+`openspec/changes/archive/2026-12-05-fix-interest-rule-tests` (preserving its
+`.openspec.yaml`, proposal, design, tasks, and delta spec).
+
+**Result:** No active changes remain. `openspec validate --specs` (and `--strict`) passes:
+4 specs, 0 failed.
+
+## 2026-12-05 Explore sources and propose dedupe-interest-calculation-spec (OpenSpec)
+
+**Prompt:** /openspec-explore Explore sources, find some spec deltas and sync
+
+**Actions:** Explored the source tree and the four main specs. Found that `interest-calculation`
+"Legacy plans keep documented interest behavior" duplicates `time-deposits` "Plan interest
+rules" (the basic/student/premium rates are specified twice). Created the change
+`dedupe-interest-calculation-spec` (proposal + delta spec + minimal tasks; `design.md`
+deliberately skipped as conditional). The delta REMOVES the duplicate legacy-rates
+requirement. A first attempt also dropped the "unknown plan type" scenario via MODIFIED, but
+`openspec validate` rejects MODIFIED blocks that drop scenarios, so the change was scoped to
+the requirement removal only.
+
+**Result:** `openspec validate --changes --strict` passes (1 change, 0 failed). Not yet synced —
+the delta still needs `/openspec-sync-specs dedupe-interest-calculation-spec`.
+
+## 2026-12-05 Apply dedupe-interest-calculation-spec (OpenSpec)
+
+**Prompt:** /openspec-apply-change
+
+**Actions:** Ran the `openspec-apply-change` workflow. Applied the `interest-calculation` delta
+to the main spec: removed the "Legacy plans keep documented interest behavior" requirement
+from `openspec/specs/interest-calculation/spec.md` (it duplicated `time-deposits` "Plan
+interest rules"). The change has no code tasks — `design.md` was deliberately skipped as
+conditional.
+
+**Result:** `openspec validate --specs` (and `--strict`) passes: 4 specs, 0 failed;
+`interest-calculation` now has 3 requirements.
+
+## 2026-12-05 Archive dedupe-interest-calculation-spec (OpenSpec)
+
+**Prompt:** /openspec-archive-change dedupe-interest-calculation-spec
+
+**Actions:** Ran the `openspec-archive-change` workflow. Confirmed 2/2 tasks complete and the
+`interest-calculation` delta already synced (applied during apply). The `design` artifact was
+incomplete (deliberately skipped as conditional); the user chose "Archive now". Moved
+`openspec/changes/dedupe-interest-calculation-spec` to
+`openspec/changes/archive/2026-12-05-dedupe-interest-calculation-spec` (preserving its
+`.openspec.yaml`, proposal, delta spec, and tasks).
+
+**Result:** No active changes remain. `openspec validate --specs` still passes (4 specs,
+0 failed).

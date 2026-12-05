@@ -26,3 +26,6 @@ curl -X POST 'http://localhost:8080/time-deposits/update-balances?date=2024-02-1
 
 - TimeDeposit and TimeDepositCalculator should be placed in domain package, but possibly it can break backward compatibility
 - The entity Id shouldn't be integer, especially considering highload high-volume data storage when possibly sharding is expected. At least long(bigint) would be better choice, for sharded clusters - UUID/snowflake.
+- Unclear task description and conditions - what supposed to happen with code if some extended rule intersects with legacy one in TimeDepositCalculator?
+- The nutshell: presence of TimeDepositCalculator is complete headache for entire service
+- Added drools new interests rules as sample - the legacy logic is not affected

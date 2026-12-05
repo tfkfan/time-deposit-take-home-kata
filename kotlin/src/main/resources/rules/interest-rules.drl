@@ -1,0 +1,44 @@
+package rules
+
+import org.ikigaidigital.service.calculator.InterestRequest
+
+/*
+ * Hardcoded TimeDepositCalculator.kt rules required here just to be always aware of it
+ */
+
+rule "[Hardcoded] Basic plan monthly interest"
+    dialect "mvel"
+    when
+        $r : InterestRequest(planType == "basic", ageInDays > 30)
+    then
+end
+
+rule "[Hardcoded] Student plan monthly interest"
+    dialect "mvel"
+    when
+        $r : InterestRequest(planType == "student", ageInDays > 30, ageInDays < 366)
+    then
+end
+
+rule "[Hardcoded] Premium plan monthly interest"
+    dialect "mvel"
+    when
+        $r : InterestRequest(planType == "premium", ageInDays > 45)
+    then
+end
+
+rule "Supersonic plan monthly interest"
+    dialect "mvel"
+    when
+        $r : InterestRequest(planType == "supersonic", ageInDays > 60)
+    then
+        $r.setInterest($r.getBalance() * 0.07 / 12);
+end
+
+rule "Divine plan monthly interest"
+    dialect "mvel"
+    when
+        $r : InterestRequest(planType == "divine", ageInDays > 90)
+    then
+        $r.setInterest($r.getBalance() * 0.1 / 12);
+end

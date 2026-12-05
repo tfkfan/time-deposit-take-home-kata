@@ -1,4 +1,4 @@
-package org.ikigaidigital.service
+package org.ikigaidigital.persistence.repository
 
 import org.ikigaidigital.persistence.entity.TimeDepositEntity
 

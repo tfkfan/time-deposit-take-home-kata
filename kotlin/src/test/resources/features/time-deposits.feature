@@ -55,6 +55,18 @@ Feature: Time deposit API
     Then deposit 1 has balance 100000.0
     And deposit 1 last interest applied date is empty
 
+  Scenario: A supersonic plan earns 7% monthly interest once older than 60 days
+    Given a time deposit with id 1, plan "supersonic", balance 100000.0 opened on "2024-01-01"
+    When I update balances as of "2024-03-15"
+    Then deposit 1 has balance 100583.33
+    And deposit 1 last interest applied date is "2024-03-15"
+
+  Scenario: A divine plan earns 10% monthly interest once older than 90 days
+    Given a time deposit with id 1, plan "divine", balance 100000.0 opened on "2024-01-01"
+    When I update balances as of "2024-04-15"
+    Then deposit 1 has balance 100833.33
+    And deposit 1 last interest applied date is "2024-04-15"
+
   Scenario: Updating balances without a date defaults to today
     Given a time deposit with id 1, plan "basic", balance 100000.0 opened on "2000-01-01"
     When I update balances without a date

@@ -3,6 +3,9 @@ package org.ikigaidigital.service
 import org.assertj.core.api.Assertions.assertThat
 import org.ikigaidigital.persistence.entity.TimeDepositEntity
 import org.ikigaidigital.persistence.entity.WithdrawalEntity
+import org.ikigaidigital.persistence.repository.TimeDepositPort
+import org.ikigaidigital.service.calculator.impl.DroolsInterestCalculator
+import org.ikigaidigital.service.calculator.impl.LegacyInterestCalculator
 import org.junit.jupiter.api.Test
 import java.math.BigDecimal
 import java.time.LocalDate
@@ -39,7 +42,7 @@ class TimeDepositServiceTest {
                 deposit(4, "gold", "100000.00", LocalDate.of(2024, 1, 1))
             )
         )
-        val service = TimeDepositService(port)
+        val service = TimeDepositService(port, DroolsInterestCalculator(), LegacyInterestCalculator())
 
         val result = service.updateBalances(LocalDate.of(2024, 2, 15))
 
@@ -58,6 +61,28 @@ class TimeDepositServiceTest {
     }
 
     @Test
+    fun `updateBalances routes new plan types through the drools engine`() {
+        val port = FakePort(
+            listOf(
+                deposit(1, "supersonic", "100000.00", LocalDate.of(2024, 1, 1)),
+                deposit(2, "divine", "100000.00", LocalDate.of(2024, 1, 1))
+            )
+        )
+        val service = TimeDepositService(port, DroolsInterestCalculator(), LegacyInterestCalculator())
+
+        val result = service.updateBalances(LocalDate.of(2024, 4, 15))
+
+        val saved = port.saved!!
+        assertThat(saved[0].balance).isEqualByComparingTo("100583.33")
+        assertThat(saved[0].lastInterestAppliedDate).isEqualTo(LocalDate.of(2024, 4, 15))
+        assertThat(saved[1].balance).isEqualByComparingTo("100833.33")
+        assertThat(saved[1].lastInterestAppliedDate).isEqualTo(LocalDate.of(2024, 4, 15))
+
+        assertThat(result.map { it.balance }).containsExactly(100583.33, 100833.33)
+        assertThat(result.map { it.id }).containsExactly(1, 2)
+    }
+
+    @Test
     fun `getAll maps deposits and their withdrawals to responses`() {
         val deposit = deposit(2, "student", "50000.00", LocalDate.of(2024, 1, 1))
         deposit.withdrawals.add(
@@ -68,7 +93,8 @@ class TimeDepositServiceTest {
                 timeDeposit = deposit
             )
         )
-        val service = TimeDepositService(FakePort(listOf(deposit)))
+        val service =
+            TimeDepositService(FakePort(listOf(deposit)), DroolsInterestCalculator(), LegacyInterestCalculator())
 
         val result = service.getAll()
 

@@ -62,3 +62,23 @@ Open problems and potential issues remaining after implementation.
   variable fails fast with a message naming it. The script does not start the target, and the
   `@Before` reset deletes and re-seeds rows, so the target must be a disposable (non-production)
   database.
+
+## Interest calculation is two cooperating engines
+- Interest is applied through an `InterestCalculator` abstraction. `TimeDepositCalculator.updateBalance`
+  is unchanged and is wrapped by `LegacyInterestCalculator`.
+- `TimeDepositService` injects both engines and partitions deposits by plan type and age:
+  legacy-eligible basic/student/premium deposits use the legacy engine; every other deposit
+  (including the new supersonic and divine plans) uses the Drools engine.
+- Drools rules live in `src/main/resources/rules/interest-rules.drl` and are loaded from the
+  classpath once at startup (no hot reload). `org.drools:drools-engine:10.2.0` transitively
+  supplies the KIE API and compiler; `org.drools:drools-mvel:10.2.0` supplies the MVEL dialect.
+  Legacy plan thresholds are recorded as `[Hardcoded]` awareness rules; the new supersonic
+  (7% after 60 days) and divine (10% after 90 days) plans are editable rule data.
+- Legacy literal results are pinned by `LegacyInterestCalculatorTest` and `TimeDepositServiceTest`;
+  the new plan types are pinned by `DroolsInterestCalculatorTest` and the Cucumber scenarios.
+
+## Stale Flyway artifacts require `mvn clean`
+- A prior build left `target/classes/db/migration/V3__plan_type_enum.sql` (absent from `src/`),
+  which adds a `time_deposits_plan_type_check` constraint rejecting the `gold` seed row and
+  failing the integration test under a bare `mvn test`. `mvn clean test` removes it; verify
+  with `clean` before trusting a full-suite run.
