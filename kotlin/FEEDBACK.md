@@ -2,7 +2,7 @@
 
 ## Triggering the endpoints
 
-Run the stack with `./build-image.sh` (build the image) then `./deploy-cluster.sh up`
+Run the stack with `./run-build-image.sh` (build the image) then `./run-deploy-cluster.sh up`
 (starts PostgreSQL and the app). The app is reachable at **`http://localhost:8080`**.
 
 - **Swagger UI:** `http://localhost:8080/swagger-ui.html`
