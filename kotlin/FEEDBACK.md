@@ -21,6 +21,7 @@ Example:
 curl http://localhost:8080/time-deposits
 curl -X POST 'http://localhost:8080/time-deposits/update-balances?date=2024-02-15'
 ```
+Cucumber integration tests are also supported. To run them apply `./run-tests-dev.sh`. Scenario available at /src/test/resources/features/time-deposits.feature
 
 ## Important remarks
 
