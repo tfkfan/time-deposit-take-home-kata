@@ -53,3 +53,8 @@ All notable changes to this project are documented in this file.
 - drop permission wording about changing the starter classes ([ecd5dcf5](https://github.com/tfkfan/time-deposit-take-home-kata/commit/ecd5dcf5fb33f5d6ce7fca943a0776b6ae229f7e))
 - drop the withdrawals statement and slim AI_USAGE.md ([d56e7e6f](https://github.com/tfkfan/time-deposit-take-home-kata/commit/d56e7e6f6331608878c4cd8a3a816d2aba6c6c39))
 
+
+### Build System
+
+- **kotlin**: version ([10147d29](https://github.com/tfkfan/time-deposit-take-home-kata/commit/10147d297cdbd891fb22686eb765bedef96dc592))
+

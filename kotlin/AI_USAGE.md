@@ -34,3 +34,24 @@ Verified the plugin now resolves JGit 6.10.0 and the changelog goal exits cleanl
 **Result:** Error eliminated (build now ends with `BUILD SUCCESS` and no shutdown-hook
 exception). Not committed: the `.git` directory is on a read-only filesystem in this
 environment, so no commit was possible.
+
+## 2026-12-05 Propose time-deposit microservice change (OpenSpec)
+
+**Prompt:** /openspec-propose Explore README.md file and implement the microservice
+described. Keep .md files updated according to requirements
+
+**Actions:** Ran the `openspec-propose` workflow (planning only, no implementation).
+Explored `README.md`, `AGENTS.md`, `ASSUMPTIONS.md`, `pom.xml`, `openapi/api.yaml`, the
+existing source tree, migrations, tests, and the Cucumber feature. Created the OpenSpec
+change `implement-time-deposit-microservice` with all four spec-driven artifacts:
+`proposal.md`, `specs/time-deposits/spec.md`, `design.md`, and `tasks.md`. The proposal
+introduces one new capability (`time-deposits`); the spec captures the two endpoints, the
+plan interest rules (with literal expected values), rounding, `lastInterestAppliedDate`,
+and persistence; the design records the endpoint paths, Hexagonal package layout, money
+handling, Flyway schema/seed, and the testing strategy; the tasks break the work into
+six dependency-ordered groups. Validated the change with `openspec validate` (normal and
+strict).
+
+**Result:** All planning artifacts complete and valid. No implementation performed —
+awaiting the apply workflow. Open follow-up: implement the change via
+`/openspec-apply-change`.
