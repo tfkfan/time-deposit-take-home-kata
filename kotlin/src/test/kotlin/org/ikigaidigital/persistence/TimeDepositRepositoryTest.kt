@@ -16,6 +16,7 @@ import org.springframework.jdbc.core.JdbcTemplate
 import org.springframework.transaction.annotation.Transactional
 import java.math.BigDecimal
 import java.time.LocalDate
+import javax.sql.DataSource
 
 class TimeDepositRepositoryTest : AbstractPostgresIntegrationTest() {
 
@@ -27,6 +28,9 @@ class TimeDepositRepositoryTest : AbstractPostgresIntegrationTest() {
 
     @Autowired
     lateinit var jdbcTemplate: JdbcTemplate
+
+    @Autowired
+    lateinit var dataSource: DataSource
 
     @Test
     fun `inserting a duplicate primary key surfaces a PSQLException 23505 cause`() {
@@ -42,6 +46,26 @@ class TimeDepositRepositoryTest : AbstractPostgresIntegrationTest() {
         val cause = NestedExceptionUtils.getMostSpecificCause(ex)
         assertThat(cause).isInstanceOf(PSQLException::class.java)
         assertThat((cause as PSQLException).sqlState).isEqualTo("23505")
+    }
+
+    @Test
+    @Transactional
+    fun `findAllOrderedByIdForUpdate skips rows locked by another connection`() {
+        val locked = dataSource.connection
+        try {
+            locked.autoCommit = false
+            locked.createStatement().use { statement ->
+                statement.executeQuery("SELECT id FROM time_deposits WHERE id = 1 FOR UPDATE").use { rows ->
+                    assertThat(rows.next()).isTrue()
+                }
+            }
+
+            val ids = repository.findAllOrderedByIdForUpdate().map { it.id }
+            assertThat(ids).containsExactly(2, 3, 4)
+        } finally {
+            locked.rollback()
+            locked.close()
+        }
     }
 
     @Test

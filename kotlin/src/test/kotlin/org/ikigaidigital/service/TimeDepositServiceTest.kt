@@ -17,6 +17,8 @@ class TimeDepositServiceTest {
 
         override fun findAllOrderedById(): List<TimeDepositEntity> = entities
 
+        override fun findAllOrderedByIdForUpdate(): List<TimeDepositEntity> = entities
+
         override fun saveAllDeposits(entities: List<TimeDepositEntity>): List<TimeDepositEntity> {
             saved = entities
             return entities
@@ -80,6 +82,21 @@ class TimeDepositServiceTest {
 
         assertThat(result.map { it.balance }).containsExactly(100583.33, 100833.33)
         assertThat(result.map { it.id }).containsExactly(1, 2)
+    }
+
+    @Test
+    fun `updateBalances skips deposits already updated as of the date`() {
+        val alreadyUpdated = deposit(1, "basic", "1234567.00", LocalDate.of(2024, 1, 1))
+        alreadyUpdated.lastInterestAppliedDate = LocalDate.of(2024, 2, 15)
+        val port = FakePort(listOf(alreadyUpdated))
+        val service = TimeDepositService(port, DroolsInterestCalculator(), LegacyInterestCalculator())
+
+        val result = service.updateBalances(LocalDate.of(2024, 2, 15))
+
+        assertThat(port.saved).isEmpty()
+        assertThat(result).hasSize(1)
+        assertThat(result[0].balance).isEqualTo(1234567.00)
+        assertThat(result[0].lastInterestAppliedDate).isEqualTo(LocalDate.of(2024, 2, 15))
     }
 
     @Test

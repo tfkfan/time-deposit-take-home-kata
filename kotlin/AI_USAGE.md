@@ -469,3 +469,109 @@ incomplete (deliberately skipped as conditional); the user chose "Archive now". 
 
 **Result:** No active changes remain. `openspec validate --specs` still passes (4 specs,
 0 failed).
+
+## 2026-12-05 Propose fix-duplicate-interest-application (OpenSpec)
+
+**Prompt:** /openspec-propose Found bug:
+
+curl http://localhost:8080/time-deposits
+[{"id":1,"planType":"basic","balance":100083.33,"openedDate":"2000-01-01","withdrawals":[],"lastInterestAppliedDate":"2026-12-05"}]
+curl -X POST 'http://localhost:8080/time-deposits/update-balances?date=2024-02-15'
+[{"id":1,"planType":"basic","balance":100166.73,"openedDate":"2000-01-01","withdrawals":[],"lastInterestAppliedDate":"2024-02-15"}]
+curl -X POST 'http://localhost:8080/time-deposits/update-balances?date=2024-02-15'
+[{"id":1,"planType":"basic","balance":100250.2,"openedDate":"2000-01-01","withdrawals":[],"lastInterestAppliedDate":"2024-02-15"}]
+
+Already updated interests shouldn't be affected or even received at repository level.
+
+**Actions:** Ran the `openspec-propose` workflow (planning only). Confirmed the root, read the
+existing `time-deposits` and `interest-calculation` specs, and traced the bug to
+`TimeDepositService.updateBalances` recalculating/saving every deposit on every call. Asked the
+user to resolve the idempotency boundary (they chose "Same date only"). Created the change
+`fix-duplicate-interest-application` with all four spec-driven artifacts: `proposal.md`, a
+`specs/time-deposits/spec.md` delta (MODIFIED "Update balances for an optional as-of date" to
+skip already-updated deposits), `design.md` (filter in the service, keep the port contract
+unchanged, still return all deposits in id order), and `tasks.md`. Validated with
+`openspec validate` (normal and strict).
+
+**Result:** All planning artifacts complete and valid; no implementation performed.
+
+## 2026-12-05 Apply fix-duplicate-interest-application (OpenSpec)
+
+**Prompt:** /openspec-apply-change
+
+**Actions:** Ran the `openspec-apply-change` workflow (TDD red→green). Added three failing
+tests: a `TimeDepositServiceTest` idempotency case, a `TimeDepositsApiIntegrationTest`
+repeated-date case, and a Cucumber scenario `A repeated update for the same date does not
+re-apply interest`. Confirmed the unit test red, then implemented the fix in
+`TimeDepositService.updateBalances` (filter `pending = lastInterestAppliedDate != asOfDate`,
+route and persist only `pending`, return all entities in id order). Verified green: unit 4/4,
+integration 4/4, and the inner Cucumber profile passed. Updated `ASSUMPTIONS.md` with the
+idempotency boundary.
+
+**Result:** Fix implemented and all targeted suites pass. Remaining: full `mvn clean test`
+regression.
+
+## 2026-12-05 Archive fix-duplicate-interest-application (OpenSpec)
+
+**Prompt:** /openspec-archive-change
+
+**Actions:** Ran the `openspec-archive-change` workflow. Confirmed 6/6 tasks complete and all
+four artifacts `done`. The `time-deposits` delta spec (MODIFIED "Update balances for an
+optional as-of date") was not yet synced, so I applied it to `openspec/specs/time-deposits/spec.md`
+(the user chose "Sync now"): updated the requirement description and "Update with an explicit
+date" scenario, and added the "Repeat update for the same date is idempotent" scenario. Verified
+no delta headers remain and `openspec validate --specs` (and `--strict`) passes. Moved
+`openspec/changes/fix-duplicate-interest-application` to
+`openspec/changes/archive/2026-12-05-fix-duplicate-interest-application` (preserving its
+`.openspec.yaml`, proposal, design, tasks, and delta spec).
+
+**Result:** No active changes remain. `openspec validate --specs` passes: 4 specs, 0 failed.
+
+## 2026-12-05 Propose add-skip-locked-pessimistic-lock (OpenSpec)
+
+**Prompt:** /openspec-propose Make  fun findAllByOrderByIdAsc(): List<TimeDepositEntity>  as 'select for update skip locked'
+
+**Actions:** Ran the `openspec-propose` workflow (planning only). Traced `findAllByOrderByIdAsc()`
+→ `TimeDepositPort.findAllOrderedById()`, used by both `getAll()` (read-only) and
+`updateBalances()` (read-write), and flagged that a `FOR UPDATE SKIP LOCKED` lock breaks the
+read-only `getAll()`. Asked the user how to handle the read path; they chose "Lock only the
+update path". Created the change `add-skip-locked-pessimistic-lock` with proposal, a
+`specs/time-deposits/spec.md` delta (ADDED requirement "Concurrent balance updates lock
+deposits and skip locked rows"), design (new `findAllOrderedByIdForUpdate()` port method with
+`@Lock(PESSIMISTIC_WRITE)` + `jakarta.persistence.lock.timeout = -2`), and tasks. Validated
+with `openspec validate` (normal and strict).
+
+**Result:** All planning artifacts complete and valid; no implementation performed.
+
+## 2026-12-05 Apply add-skip-locked-pessimistic-lock (OpenSpec)
+
+**Prompt:** /openspec-apply-change
+
+**Actions:** Ran the `openspec-apply-change` workflow (TDD red→green). Added a failing
+`TimeDepositRepositoryTest` case that holds a `SELECT ... FOR UPDATE` lock on deposit id 1 from a
+second `DataSource` connection and asserts `findAllOrderedByIdForUpdate()` returns ids 2, 3, 4.
+Confirmed red (unresolved reference), then implemented: added `findAllOrderedByIdForUpdate()` to
+`TimeDepositPort`, implemented it in `TimeDepositRepository` with `@Lock(PESSIMISTIC_WRITE)` +
+`@QueryHints(JAKARTA_LOCK_TIMEOUT = "-2")` over `@Query("SELECT t FROM TimeDepositEntity t ORDER
+BY t.id ASC")`, and switched `TimeDepositService.updateBalances` to use it (leaving `getAll()`
+non-locking). Also added the method to `TimeDepositServiceTest.FakePort`. Updated
+`ASSUMPTIONS.md` with the skip-locked read assumption.
+
+**Result:** Fix implemented and verified: repository test 3/3, service test 4/4, full
+`mvn clean test` 56/56, Cucumber 11 scenarios pass.
+
+## 2026-12-05 Archive add-skip-locked-pessimistic-lock (OpenSpec)
+
+**Prompt:** /openspec-archive-change
+
+**Actions:** Ran the `openspec-archive-change` workflow. Confirmed 6/6 tasks complete and all
+four artifacts `done`. The `time-deposits` delta spec (ADDED requirement "Concurrent balance
+updates lock deposits and skip locked rows") was not yet synced, so I applied it to
+`openspec/specs/time-deposits/spec.md` (the user chose "Sync now"): inserted the new
+requirement after "Update balances for an optional as-of date". Verified no delta headers remain
+and `openspec validate --specs` (and `--strict`) passes. Moved
+`openspec/changes/add-skip-locked-pessimistic-lock` to
+`openspec/changes/archive/2026-12-05-add-skip-locked-pessimistic-lock` (preserving its
+`.openspec.yaml`, proposal, design, tasks, and delta spec).
+
+**Result:** No active changes remain. `openspec validate --specs` passes: 4 specs, 0 failed.

@@ -23,11 +23,12 @@ class TimeDepositService(
 
     @Transactional
     fun updateBalances(asOfDate: LocalDate): List<TimeDeposit> {
-        val entities = port.findAllOrderedById()
+        val entities = port.findAllOrderedByIdForUpdate()
         val domainObjects = TimeDepositMapper.toDomains(entities)
 
+        val pending = domainObjects.filter { it.lastInterestAppliedDate != asOfDate }
 
-        val (legacyDomainObjects, newDomainObjects) = domainObjects.partition {
+        val (legacyDomainObjects, newDomainObjects) = pending.partition {
             val age = ChronoUnit.DAYS.between(it.openedDate, asOfDate)
             age > 30 && ((it.planType == "student" && age < 366) || (it.planType == "premium" && age > 45 || it.planType == "basic"))
         }
@@ -36,12 +37,12 @@ class TimeDepositService(
         droolsInterestCalculator.updateBalance(newDomainObjects, asOfDate)
 
         val entitiesById = entities.associateBy { it.id }
-        domainObjects.forEach { domain ->
+        pending.forEach { domain ->
             val entity = entitiesById.getValue(domain.id)
             TimeDepositMapper.applyDomain(entity, domain)
         }
 
-        val saved = port.saveAllDeposits(entities)
-        return saved.map { TimeDepositMapper.toResponse(it) }
+        port.saveAllDeposits(pending.map { entitiesById.getValue(it.id) })
+        return entities.map { TimeDepositMapper.toResponse(it) }
     }
 }

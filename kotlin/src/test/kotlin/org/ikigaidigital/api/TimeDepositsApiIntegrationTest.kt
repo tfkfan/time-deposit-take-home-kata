@@ -91,6 +91,22 @@ class TimeDepositsApiIntegrationTest : AbstractPostgresIntegrationTest() {
     }
 
     @Test
+    fun `updates balances idempotently for a repeated date`() {
+        mockMvc.perform(post("/time-deposits/update-balances").param("date", "2024-02-15"))
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("$[0].balance").value(1235595.81))
+
+        mockMvc.perform(post("/time-deposits/update-balances").param("date", "2024-02-15"))
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("$[0].balance").value(1235595.81))
+            .andExpect(jsonPath("$[0].lastInterestAppliedDate").value("2024-02-15"))
+            .andExpect(jsonPath("$[1].balance").value(50125.0))
+            .andExpect(jsonPath("$[1].lastInterestAppliedDate").value("2024-02-15"))
+            .andExpect(jsonPath("$[2].balance").value(250000.0))
+            .andExpect(jsonPath("$[3].balance").value(100000.0))
+    }
+
+    @Test
     fun `updates balances defaulting to today when date is omitted`() {
         mockMvc.perform(post("/time-deposits/update-balances"))
             .andExpect(status().isOk)

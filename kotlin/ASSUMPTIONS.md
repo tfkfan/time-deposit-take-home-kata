@@ -82,3 +82,17 @@ Open problems and potential issues remaining after implementation.
   which adds a `time_deposits_plan_type_check` constraint rejecting the `gold` seed row and
   failing the integration test under a bare `mvn test`. `mvn clean test` removes it; verify
   with `clean` before trusting a full-suite run.
+
+## Update-balances idempotency is exact-date equality
+- `update-balances` skips a deposit only when its stored `lastInterestAppliedDate` equals the
+  requested as-of date. An already-updated deposit is neither recalculated nor passed to
+  `saveAllDeposits`; its balance and date stay unchanged. A null, earlier, or later date is
+  still recalculated, so the simplified "one month per call" behavior is preserved for date
+  changes.
+
+## Update path uses a pessimistic skip-locked read
+- `update-balances` reads deposits via `TimeDepositPort.findAllOrderedByIdForUpdate()`, a
+  `@Lock(PESSIMISTIC_WRITE)` query with `jakarta.persistence.lock.timeout = -2` (SKIP LOCKED),
+  rendered as `SELECT ... FOR NO KEY UPDATE SKIP LOCKED` on PostgreSQL, so concurrent updates
+  skip rows locked by another transaction. The retrieve path (`getAll`) keeps the non-locking
+  `findAllOrderedById()` and stays read-only.

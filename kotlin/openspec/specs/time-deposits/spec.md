@@ -27,12 +27,13 @@ of withdrawals.
 
 ### Requirement: Update balances for an optional as-of date
 The system SHALL expose an endpoint that updates the balance of every time deposit for a
-given as-of date and persists the results. The as-of date is optional and SHALL default to
-today when omitted.
+given as-of date and persists the results. A deposit whose `lastInterestAppliedDate` already
+equals the as-of date SHALL be left unchanged and SHALL NOT be passed to persistence for
+saving. The as-of date is optional and SHALL default to today when omitted.
 
 #### Scenario: Update with an explicit date
 - **WHEN** a client updates balances with an as-of date
-- **THEN** every deposit's balance is recalculated for that date and persisted
+- **THEN** every deposit whose last interest applied date differs from that date is recalculated for that date and persisted
 
 #### Scenario: Update defaults to today
 - **WHEN** a client updates balances without a date
@@ -41,6 +42,19 @@ today when omitted.
 #### Scenario: Updated balances are persisted
 - **WHEN** balances are updated and then all time deposits are retrieved
 - **THEN** the retrieved balances reflect the update
+
+#### Scenario: Repeat update for the same date is idempotent
+- **WHEN** a deposit has already had interest applied as of a date and a client updates balances with that same date
+- **THEN** the deposit's balance and last interest applied date are unchanged and it is not re-persisted
+
+### Requirement: Concurrent balance updates lock deposits and skip locked rows
+The system SHALL lock each deposit it processes during a balance update using a pessimistic
+lock that skips rows already locked by another transaction, so that concurrent update
+requests do not block on or double-process the same deposit.
+
+#### Scenario: Update skips deposits locked by another transaction
+- **WHEN** a balance update runs while another transaction holds a lock on one or more deposits
+- **THEN** the update processes only the deposits it can lock and skips the locked ones
 
 ### Requirement: Plan interest rules
 The system SHALL apply one month of the plan's annual interest rate to a deposit only

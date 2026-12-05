@@ -62,4 +62,5 @@ All notable changes to this project are documented in this file.
 ### Build System
 
 - **kotlin**: version ([10147d29](https://github.com/tfkfan/time-deposit-take-home-kata/commit/10147d297cdbd891fb22686eb765bedef96dc592))
+- **kotlin**: version ([43ae9867](https://github.com/tfkfan/time-deposit-take-home-kata/commit/43ae986773c5b325fdb1011864d0cb96669c3c4b))
 

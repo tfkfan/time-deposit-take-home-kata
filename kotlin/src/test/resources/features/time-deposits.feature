@@ -67,6 +67,13 @@ Feature: Time deposit API
     Then deposit 1 has balance 100833.33
     And deposit 1 last interest applied date is "2024-04-15"
 
+  Scenario: A repeated update for the same date does not re-apply interest
+    Given a time deposit with id 1, plan "basic", balance 1234567.0 opened on "2024-01-01"
+    When I update balances as of "2024-02-15"
+    And I update balances as of "2024-02-15"
+    Then deposit 1 has balance 1235595.81
+    And deposit 1 last interest applied date is "2024-02-15"
+
   Scenario: Updating balances without a date defaults to today
     Given a time deposit with id 1, plan "basic", balance 100000.0 opened on "2000-01-01"
     When I update balances without a date
