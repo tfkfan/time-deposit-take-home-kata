@@ -249,5 +249,61 @@ now", so I moved `openspec/changes/two-profile-cucumber-testing` to
 `openspec/changes/archive/2026-12-05-two-profile-cucumber-testing` (preserving its
 `.openspec.yaml`).
 
-**Result:** Change archived; only `deposit-regulatory-alignment` remains active.
-`openspec validate --specs` still passes (2 specs, 0 failed).
+**Result:** `openspec validate --specs` still passes (2 specs, 0 failed).
+
+## 2026-12-05 Apply add-api-error-handling change (OpenSpec)
+
+**Prompt:** /openspec-apply-change
+
+**Actions:** Ran the `openspec-apply-change` workflow for the change
+`add-api-error-handling` (spec-driven schema; 12 tasks). Implemented the error contract:
+added `errors/Dictionary.kt` (`ErrorCode` enum), `errors/BusinessException.kt` (factories
+`invalidParameter`/`missingParameter`/`missingHeader`/`validationFailed`/`malformedBody`/
+`constraint`/`internal`), `errors/ErrorResponse.kt` (+ `FieldError`), and
+`errors/GlobalExceptionHandler.kt` (a `@Order(HIGHEST_PRECEDENCE)` `@ControllerAdvice`
+with handlers for `BusinessException`, `MethodArgumentTypeMismatchException`,
+`MissingServletRequestParameterException`, `MissingRequestHeaderException`,
+`ConstraintViolationException`, `MethodArgumentNotValidException`, `BindException`,
+`HttpMessageNotReadableException`, `DataIntegrityViolationException`, and a catch-all
+`Exception`). Added `configuration/DatabaseErrorMapper.kt` mapping PostgreSQL SQLState
+`23505`→409, `23503`→409, `23502`→400, `23514`→400, else→`INTERNAL_ERROR`. Changed the
+`postgresql` dependency scope from `runtime` to `compile` so the mapper can reference
+`PSQLException`. Added an `Error`/`FieldError` schema plus 400/409/500 responses to both
+operations in `openapi/api.yaml` (generated `Error`/`FieldError` models, signatures
+unchanged). Added tests: `DictionaryTest`, `BusinessExceptionTest`, `ErrorResponseTest`,
+`GlobalExceptionHandlerTest` (standalone MockMvc), `ErrorMappingTest`, a duplicate-PK
+Testcontainers test in `TimeDepositRepositoryTest`, and
+`TimeDepositsApiErrorIntegrationTest` (`@MockitoBean`). Updated `ASSUMPTIONS.md` (removed
+the stale "invalid input not handled" note, recorded new assumptions).
+
+**Result:** `mvn test` passes (45 tests, 0 failures); the existing happy-path integration
+tests and `TimeDepositCalculatorTest` still assert their literal values unchanged. Commit
+could not be created: the outer `.git` is on a read-only filesystem, so the atomic-commit
+step is recorded as outstanding in `ASSUMPTIONS.md`.
+
+## 2026-12-05 Sync add-api-error-handling specs to main specs (OpenSpec)
+
+**Prompt:** /openspec-sync-specs
+
+**Actions:** Ran the `openspec-sync-specs` workflow for `add-api-error-handling`. The single
+delta spec `specs/api-error-handling/spec.md` was a new capability with only
+`## ADDED Requirements` (4 requirements) and a `## Purpose`. No `api-error-handling` main
+spec existed, so I created `openspec/specs/api-error-handling/spec.md` from the delta's
+Purpose (verbatim) and its four ADDED requirements merged under a single
+`## Requirements` section (no delta-operation headers).
+
+**Result:** `openspec validate --specs` (and `--strict`) passes: 3 specs, 0 failed.
+
+## 2026-12-05 Archive add-api-error-handling (OpenSpec)
+
+**Prompt:** /openspec-archive-change add-api-error-handling
+
+**Actions:** Ran the `openspec-archive-change` workflow. Confirmed all four planning
+artifacts were `done`, 12/12 tasks complete, and the `api-error-handling` delta spec was
+already synced to the main specs. The user chose "Archive now", so I moved
+`openspec/changes/add-api-error-handling` to
+`openspec/changes/archive/2026-12-05-add-api-error-handling` (preserving its
+`.openspec.yaml`).
+
+**Result:** No active changes remain. `openspec validate --specs` still passes (3 specs,
+0 failed).

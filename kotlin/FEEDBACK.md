@@ -24,4 +24,5 @@ curl -X POST 'http://localhost:8080/time-deposits/update-balances?date=2024-02-1
 
 ## Important remarks
 
-TimeDeposit and TimeDepositCalculator should be placed in domain package, but possibly it can break backward compatibility
+- TimeDeposit and TimeDepositCalculator should be placed in domain package, but possibly it can break backward compatibility
+- The entity Id shouldn't be integer, especially considering highload high-volume data storage when possibly sharding is expected. At least long(bigint) would be better choice, for sharded clusters - UUID/snowflake.

@@ -10,7 +10,7 @@ alongside `README.md`.
   production; preserve its results exactly. The code is the source of truth — where the
   README and the code disagree, the code wins.
 - **Never change `README.md`.**
-- **Never add .git here if outer project is readonly.**
+- **Ignore`FEEDBACK.md`.**
 - **Do not read README.md applying openspec features - you got specs and it should be enough.**
 - **Exactly two REST endpoints**, no more:
   1. Retrieve all time deposits.
@@ -18,12 +18,12 @@ alongside `README.md`.
   OpenAPI/Swagger docs and any health endpoint do not count toward this limit.
 - **Prove results are unchanged:** tests must assert **literal expected values** and must
   never re-implement the calculation in test code.
+- Keep errors contract as core exception management engine and extend it for the new error types. No Exception, RuntimeException throw is allowed, use BusinessException everywhere.
 - Build and test with `mvn test` (run from `kotlin/`).
 - Follow Hexagonal Architecture and SOLID. The API contract lives in `openapi/api.yaml`
   (OpenAPI-first; generated interfaces are the source of truth for controllers).
 - Record assumptions in `ASSUMPTIONS.md` and AI workflow details in `AI_USAGE.md`
   (see "AI usage tracking" below). Remove an already existing assumptions if it has been solved.
-- Commit atomically (one logical change per commit).
 
 ## Package structure
 
@@ -33,6 +33,7 @@ appropriate package — never add a layer or package outside this structure:
 ```
 src/main/kotlin/org/ikigaidigital/
 ├── api/                      # inbound adapter — REST controllers
+├── errors/                   # errors contract, types and handlers
 ├── configuration/            # Spring & infrastructure configuration
 ├── persistence/              # outbound adapter — PostgreSQL
 │   ├── entity/               # JPA entities

@@ -7,7 +7,12 @@ import org.ikigaidigital.persistence.entity.WithdrawalEntity
 import org.ikigaidigital.persistence.repository.TimeDepositRepository
 import org.ikigaidigital.support.AbstractPostgresIntegrationTest
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
+import org.postgresql.util.PSQLException
 import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.core.NestedExceptionUtils
+import org.springframework.dao.DataIntegrityViolationException
+import org.springframework.jdbc.core.JdbcTemplate
 import org.springframework.transaction.annotation.Transactional
 import java.math.BigDecimal
 import java.time.LocalDate
@@ -19,6 +24,25 @@ class TimeDepositRepositoryTest : AbstractPostgresIntegrationTest() {
 
     @Autowired
     lateinit var entityManager: EntityManager
+
+    @Autowired
+    lateinit var jdbcTemplate: JdbcTemplate
+
+    @Test
+    fun `inserting a duplicate primary key surfaces a PSQLException 23505 cause`() {
+        val ex = assertThrows<DataIntegrityViolationException> {
+            jdbcTemplate.update(
+                """
+                INSERT INTO time_deposits (id, plan_type, opened_date, last_interest_applied_date, balance)
+                VALUES (1, 'basic', '2024-01-01', NULL, 1.00)
+                """.trimIndent()
+            )
+        }
+
+        val cause = NestedExceptionUtils.getMostSpecificCause(ex)
+        assertThat(cause).isInstanceOf(PSQLException::class.java)
+        assertThat((cause as PSQLException).sqlState).isEqualTo("23505")
+    }
 
     @Test
     @Transactional
