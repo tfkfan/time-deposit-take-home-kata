@@ -3,12 +3,11 @@ spring:
     name: time-deposit-api
 
   datasource:
-    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/time_deposit}
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/appdb}
     username: ${SPRING_DATASOURCE_USERNAME:postgres}
     password: ${SPRING_DATASOURCE_PASSWORD:postgres}
 
   jpa:
-    # Schema is owned by migrations (added during implementation); Hibernate only validates.
     hibernate:
       ddl-auto: validate
     open-in-view: false

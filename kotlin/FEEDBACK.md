@@ -21,3 +21,7 @@ Example:
 curl http://localhost:8080/time-deposits
 curl -X POST 'http://localhost:8080/time-deposits/update-balances?date=2024-02-15'
 ```
+
+## Important remarks
+
+TimeDeposit and TimeDepositCalculator should be placed in domain package, but possibly it can break backward compatibility

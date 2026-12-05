@@ -10,6 +10,8 @@ alongside `README.md`.
   production; preserve its results exactly. The code is the source of truth — where the
   README and the code disagree, the code wins.
 - **Never change `README.md`.**
+- **Never add .git here if outer project is readonly.**
+- **Do not read README.md applying openspec features - you got specs and it should be enough.**
 - **Exactly two REST endpoints**, no more:
   1. Retrieve all time deposits.
   2. Update all balances (optional date parameter, defaults to today).
@@ -22,6 +24,29 @@ alongside `README.md`.
 - Record assumptions in `ASSUMPTIONS.md` and AI workflow details in `AI_USAGE.md`
   (see "AI usage tracking" below). Remove an already existing assumptions if it has been solved.
 - Commit atomically (one logical change per commit).
+
+## Package structure
+
+Follow Hexagonal Architecture and keep this package layout. New code goes in its
+appropriate package — never add a layer or package outside this structure:
+
+```
+src/main/kotlin/org/ikigaidigital/
+├── api/                      # inbound adapter — REST controllers
+├── configuration/            # Spring & infrastructure configuration
+├── persistence/              # outbound adapter — PostgreSQL
+│   ├── entity/               # JPA entities
+│   ├── mapper/               # entity ↔ domain mappers
+│   └── repository/           # Spring Data repositories
+├── service/                  # application services + ports (the hexagon)
+├── shared/                   # code shared across layers
+├── Application.kt            # Spring Boot entrypoint
+├── TimeDeposit.kt            # domain model
+└── TimeDepositCalculator.kt  # domain calculation (see "Basic rules")
+```
+
+Tests mirror the main package layout under `src/test/kotlin/org/ikigaidigital/`
+(`api`, `bdd`, `persistence`, `service`, `support`).
 
 ## AI usage tracking
 

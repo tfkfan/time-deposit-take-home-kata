@@ -8,6 +8,7 @@ import org.junit.platform.suite.api.Suite
 @Suite
 @IncludeEngines("cucumber")
 @SelectClasspathResource("features")
-@ConfigurationParameter(key = "cucumber.glue", value = "org.ikigaidigital.bdd")
+@ConfigurationParameter(key = "cucumber.glue", value = "org.ikigaidigital.bdd.inner")
+@ConfigurationParameter(key = "cucumber.object-factory", value = "io.cucumber.spring.SpringFactory")
 @ConfigurationParameter(key = "cucumber.plugin", value = "pretty")
-class CucumberRunner
+class CucumberInnerRunner

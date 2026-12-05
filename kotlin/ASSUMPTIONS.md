@@ -34,7 +34,10 @@ Open problems and potential issues remaining after implementation.
 - Per the brief, validation and unknown-plan handling are out of scope: the API does not
   validate dates or plan types, and unknown plans silently earn nothing.
 
-## Cucumber scenarios depend on a running dev cluster
-- The BDD suite talks to a running app plus Postgres over HTTP/JDBC and is excluded from the
-  default `mvn test`; `mvn -Pcucumber test` only passes when `./deploy-cluster.sh up` (or an
-  equivalent) has been started first.
+## External Cucumber mode requires a pre-reachable, disposable target
+- `mvn -Pcucumber-external test` (via `./run-tests.sh --external`) runs the same scenarios as
+  black-box HTTP + JDBC tests against an already-running app and datasource. The caller must
+  set `TEST_BASE_URL`, `TEST_DB_URL`, `TEST_DB_USER` and `TEST_DB_PASSWORD`; a missing
+  variable fails fast with a message naming it. The script does not start the target, and the
+  `@Before` reset deletes and re-seeds rows, so the target must be a disposable (non-production)
+  database.

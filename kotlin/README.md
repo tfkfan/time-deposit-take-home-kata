@@ -113,23 +113,6 @@ nothing about its balance.
   - Follow atomic commit practices.
   - Utilise testcontainers.
 
-## Versioning, releases & commits
-
-- Commits follow **Conventional Commits**, enforced by git hooks installed by the
-  `com.rudikershaw.gitbuildhook` plugin. The first build sets `core.hooksPath` to `hooks/`, so
-  git runs the hooks in that directory.
-  - `commit-msg` rejects messages that are not `<type>[scope][!]: description`. `Merge` and
-    `Revert` commits are allowed through.
-  - `pre-push` runs `mvn test` and fails the push on failure.
-- Versioning and the changelog are derived from commits by the
-  `team.yi.maven.plugin:maven-semantic-gitlog` plugin.
-  - `feat:` → MINOR, `fix:` → PATCH, `feat!` / `fix!` / `BREAKING CHANGE:` → MAJOR.
-  - `refactor:`, `docs:`, `test:`, `chore:`, `build:`, `ci:` → no bump.
-  - `CHANGELOG.md` is regenerated on every build (the `changelog` goal is bound to
-    `process-sources`). Regenerate it manually with `mvn semantic-gitlog:changelog`.
-  - Bump the version with `mvn semantic-gitlog:derive`, which updates the `pom.xml`
-    `<version>`. The version is derived from git tags (starting at `0.1.0` when untagged).
-
 ## AI-assisted development
 
 Set up and use an AI harness or agent workflow throughout the exercise, and document it in

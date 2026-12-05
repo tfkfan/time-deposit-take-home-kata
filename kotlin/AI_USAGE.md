@@ -137,3 +137,117 @@ Checked syntax with `bash -n`.
 `mvn`); in this offline sandbox the `jib:dockerBuild` step requires the
 `eclipse-temurin:17-jre-alpine` base image, which is not available locally and cannot be
 pulled (expired Docker Hub token).
+
+## 2026-12-05 Add src package-structure rule
+
+**Prompt:** Add current /src directory tree (api, configuration, persistence[entity,mapper,repository], service, shared) architecture to AGENTS.md as the rule
+
+**Actions:** Inspected `src/main/kotlin/org/ikigaidigital/` and added a new "Package
+structure" section to `AGENTS.md` documenting the hexagonal package layout — `api`,
+`configuration`, `persistence` (`entity`/`mapper`/`repository`), `service`, and `shared` —
+plus the top-level domain files and the mirrored test layout. The section states the rule:
+new code goes in its appropriate package and the structure must stay intact.
+
+**Result:** Rule added to `AGENTS.md`. This entry logged to `AI_USAGE.md`.
+
+## 2026-12-05 Apply two-profile Cucumber testing change (OpenSpec)
+
+**Prompt:** /openspec-apply-change
+
+**Actions:** Ran the `openspec-apply-change` workflow for the change
+`two-profile-cucumber-testing`. Implemented all six task groups. Build configuration: added
+`io.cucumber:cucumber-spring` (`${cucumber.version}`, test scope) to `pom.xml`, repurposed
+the `cucumber` profile to include only `**/CucumberInnerRunner.*`, and added a
+`cucumber-external` profile including only `**/CucumberExternalRunner.*`. Test code: added
+`TestEnvironment` (`baseUrl`, `openConnection()`); refactored `TimeDepositStepDefinitions`
+into a non-annotated `open` base holding all the HTTP/JDBC step logic; added the inner glue
+(`SpringTestEnvironment`, `InnerCucumberContextConfiguration`,
+`InnerTimeDepositStepDefinitions`, `CucumberInnerRunner`) and external glue
+(`ExternalTestEnvironment`, `ExternalTimeDepositStepDefinitions`,
+`CucumberExternalRunner`); deleted the old `CucumberRunner`. Added an
+`ExternalTestEnvironmentTest` unit test and an executable `run-tests.sh` (default: `mvn test`
+then `mvn -Pcucumber test`; `--external`: validate the four `TEST_*` variables then
+`mvn -Pcucumber-external test`). Updated `ASSUMPTIONS.md` (removed the solved dev-cluster
+assumption, recorded the external-mode prerequisites).
+
+Key implementation decisions forced by the tooling (deviations from the design's literal
+wording, none changing the specified behaviour): (1) cucumber-java 8.1.0 forbids extending
+a class that declares steps/hooks, so the shared step LOGIC lives in the non-annotated base
+while the annotated glue methods live in each concrete subclass; (2) cucumber-spring
+auto-registers glue classes as beans and forbids `@Component` on them, so
+`InnerTimeDepositStepDefinitions` is auto-registered (not `@Component`/`@Bean`); (3) because
+`cucumber-spring` on the classpath makes `SpringFactory` the default object factory for every
+run, each runner sets `cucumber.object-factory` explicitly (`io.cucumber.spring.SpringFactory`
+for inner, `io.cucumber.core.backend.DefaultObjectFactory` for external); (4) Spring Boot
+4.2.0's `@SpringBootTest` bootstrapping does not register `@Bean` methods on the
+`@CucumberContextConfiguration` class, and `local.server.port` only becomes available after
+the web server starts, so `SpringTestEnvironment` is a component-scanned `@Component` that
+reads the port lazily from the `Environment`.
+
+Verification: `mvn test` (15 tests), `mvn -Pcucumber test` (8 scenarios, self-contained
+Testcontainers), and `mvn -Pcucumber-external test` (8 scenarios against a running dev
+app+Postgres with the four `TEST_*` variables) all pass; omitting a `TEST_*` variable fails
+with "Missing required environment variables: …". `run-tests.sh --help`, the default run,
+and the `--external` validation were exercised. Build workarounds for this sandbox (not part
+of the deliverable): `-Dmaven.repo.local=.m2repo` (read-only `~/.m2`) and
+`-Dgitbuildhook.gitconfig.skip=true` (read-only outer `.git`).
+
+**Result:** All code tasks 1.1–5.1 and 6.1 complete and verified. Task 6.2's commits could
+not be run: the outer `.git` is on a read-only filesystem and `AGENTS.md` forbids adding a
+`.git` here, so `git add`/`git commit` are unavailable (the pre-existing "read-only git
+repository" assumption still applies). The `commit-msg` hook accepts Conventional Commit
+messages when run directly.
+
+## 2026-12-05 Fix run-tests-dev.sh and run-tests.sh script issues
+
+**Prompt:** Run run-tests-dev.sh and fix all the script issues
+
+**Actions:** Ran `./run-tests-dev.sh` and diagnosed two issues. (1) The script invoked
+`sh run-tests.sh --external`, but `/bin/sh` is dash and `run-tests.sh` uses the bash-only
+indirect expansion `${!var:-}` in `validate_external_env`, so it failed with
+`Bad substitution`; changed the call to `bash run-tests.sh --external`. (2) The underlying
+`mvn` invocations failed in this sandbox: the `git-build-hook-maven-plugin` `configure`
+goal could not write the read-only outer `.git/config`, and Maven's default `~/.m2`
+repository is read-only. Added `set -euo pipefail`, a `cd` to the script directory, and a
+`MAVEN_OPTS` variable (`-Dmaven.repo.local=.m2repo -Dgitbuildhook.gitconfig.skip=true`) to
+`run-tests.sh`, and applied it to all three `mvn` invocations. Started the app with
+`mvn spring-boot:run` (the Docker image build is unavailable offline) and re-ran
+`./run-tests-dev.sh`.
+
+**Result:** `./run-tests-dev.sh` now runs the `cucumber-external` profile end-to-end
+against the running app and local Postgres: 8/8 scenarios pass (BUILD SUCCESS). `--help`
+and the missing-`TEST_*`-variable validation still behave correctly. Git is read-only here,
+so the change was not committed.
+
+## 2026-12-05 Sync two-profile-cucumber-testing specs to main specs (OpenSpec)
+
+**Prompt:** /openspec-sync-specs two-profile-cucumber-testing
+
+**Actions:** Ran the `openspec-sync-specs` workflow for the change
+`two-profile-cucumber-testing`. Resolved change context via `openspec status --change
+"two-profile-cucumber-testing" --json` (root `/home/tfkfan/workspace/time-deposit-take-home-kata/kotlin`)
+and located the single delta spec at
+`openspec/changes/two-profile-cucumber-testing/specs/test-automation/spec.md`. Fetched the
+specs artifact instructions (no `rules` configured). The `test-automation` main spec did not
+exist, and the delta held only `## Purpose` plus three `## ADDED Requirements`, so I created
+`openspec/specs/test-automation/spec.md` with the Purpose copied verbatim and the three
+requirements (Inner Testcontainers Cucumber profile, External datasource Cucumber profile,
+run-tests.sh test entry point) merged under a single `## Requirements` section.
+
+**Result:** `openspec validate --specs` passes (2 specs: `test-automation`, `time-deposits`,
+0 failed). The change remains active — archive when implementation is complete.
+
+## 2026-12-05 Archive two-profile-cucumber-testing (OpenSpec)
+
+**Prompt:** /openspec-archive-change two-profile-cucumber-testing
+
+**Actions:** Ran the `openspec-archive-change` workflow for the change
+`two-profile-cucumber-testing`. All four planning artifacts were `done`; 11 of 12 tasks
+were complete, with task 6.2 (atomic git commits) incomplete because the outer `.git` is
+read-only. The `test-automation` delta spec was already synced. The user chose "Archive
+now", so I moved `openspec/changes/two-profile-cucumber-testing` to
+`openspec/changes/archive/2026-12-05-two-profile-cucumber-testing` (preserving its
+`.openspec.yaml`).
+
+**Result:** Change archived; only `deposit-regulatory-alignment` remains active.
+`openspec validate --specs` still passes (2 specs, 0 failed).
