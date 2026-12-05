@@ -10,7 +10,7 @@
 
     <groupId>org.ikigaidigital</groupId>
     <artifactId>time-deposit-kata-kotlin</artifactId>
-    <version>0.8.0</version>
+    <version>0.7.0</version>
     <name>time-deposit-kata-kotlin</name>
     <description>Time Deposit Refactoring Kata - Kotlin / Spring Boot</description>
 

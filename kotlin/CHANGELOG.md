@@ -15,7 +15,6 @@ All notable changes to this project are documented in this file.
 ### Bug Fixes
 
 - **csharp**: round interest half-up to 2dp like the Java reference ([71e97814](https://github.com/tfkfan/time-deposit-take-home-kata/commit/71e978145183f82bb8da938bb08855694c57f7f5))
-- **kotlin**: little fixes ([f859ae4c](https://github.com/tfkfan/time-deposit-take-home-kata/commit/f859ae4c5b6fa7712d7b2826d914bf5f23cabecb))
 - **python**: round interest half-up to 2dp like the Java reference ([ca79be5c](https://github.com/tfkfan/time-deposit-take-home-kata/commit/ca79be5c1a79ad7bc8d35b7ee67b6a86a13e5ae0))
 - **typescript**: round interest half-up to 2dp like the Java reference ([38d4c4b8](https://github.com/tfkfan/time-deposit-take-home-kata/commit/38d4c4b8777f6be7807935a28e15135f5611afa5))
 - **typescript**: correct TimeDeposit construction in index.ts ([d91415dd](https://github.com/tfkfan/time-deposit-take-home-kata/commit/d91415dd13193e01117ea3d7465b651890fdd20f))
@@ -27,8 +26,7 @@ All notable changes to this project are documented in this file.
 - **csharp**: replace Days with OpenedDate and as-of date in UpdateBalance ([99412bbc](https://github.com/tfkfan/time-deposit-take-home-kata/commit/99412bbc21fa01ff22d59ecb48fc5330b7fc97c9))
 - **java**: replace days with openedDate and as-of date in updateBalance ([70360ffa](https://github.com/tfkfan/time-deposit-take-home-kata/commit/70360ffa59d6ae7bf90b231c7463c4926b7e4157))
 - **kotlin**: replace days with openedDate and as-of date in updateBalance ([e70ba41b](https://github.com/tfkfan/time-deposit-take-home-kata/commit/e70ba41b7a05cebba41338a043bdc8a3bedd6d35))
-- **kotlin**: initial setup, rules, workflow ([67335096](https://github.com/tfkfan/time-deposit-take-home-kata/commit/67335096b892feb44045cc987590628e6be54c27))
-- **kotlin**: initial version ([3eaf2436](https://github.com/tfkfan/time-deposit-take-home-kata/commit/3eaf2436f40b6acf82643199c192b0f7385628af))
+- **kotlin**: initial setup, rules, workflow ([cf662f32](https://github.com/tfkfan/time-deposit-take-home-kata/commit/cf662f32a041a8ca4738452dfb5bf85f2ee60cf4))
 - **python**: replace days with openedDate and as-of date in update_balance ([f4194aee](https://github.com/tfkfan/time-deposit-take-home-kata/commit/f4194aee7a8aa66c8b9c1622af4ecf2abbe68d14))
 - **typescript**: replace days with openedDate and as-of date in updateBalance ([b6976b61](https://github.com/tfkfan/time-deposit-take-home-kata/commit/b6976b61254ac654f4ff7b799ecdba950de62e9f))
 
