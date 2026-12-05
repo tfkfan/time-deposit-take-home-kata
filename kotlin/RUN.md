@@ -1,0 +1,23 @@
+# Time Deposit Refactoring Kata - Take-Home Assignment
+
+## Triggering the endpoints
+
+Run the stack with `./build-image.sh` (build the image) then `./deploy-cluster.sh up`
+(starts PostgreSQL and the app). The app is reachable at **`http://localhost:8080`**.
+
+- **Swagger UI:** `http://localhost:8080/swagger-ui.html`
+- **OpenAPI document:** `http://localhost:8080/v3/api-docs`
+
+The API exposes exactly two operations:
+
+| Method | Path | Description |
+|--------|------|-------------|
+| `GET` | `/time-deposits` | Retrieve all time deposits (with their withdrawals). |
+| `POST` | `/time-deposits/update-balances` | Recalculate every balance for an optional `date` query parameter (`?date=YYYY-MM-DD`); defaults to today. |
+
+Example:
+
+```bash
+curl http://localhost:8080/time-deposits
+curl -X POST 'http://localhost:8080/time-deposits/update-balances?date=2024-02-15'
+```

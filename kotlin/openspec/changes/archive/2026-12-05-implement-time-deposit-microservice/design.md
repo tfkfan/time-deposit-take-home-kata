@@ -53,7 +53,7 @@ because AGENTS.md mandates OpenAPI-first with generated interfaces as the source
 ### 3. Package layout (Hexagonal, no move of existing classes)
 - `org.ikigaidigital` — existing `TimeDeposit`, `TimeDepositCalculator` (domain; untouched).
 - `org.ikigaidigital.api` — `TimeDepositsController` implementing the generated interface.
-- `org.ikigaidigital.application` — `TimeDepositService` (use case) and the
+- `service` — `TimeDepositService` (use case) and the
   `TimeDepositPort` it depends on (inbound port on the persistence side).
 - `org.ikigaidigital.persistence` — `TimeDepositEntity`, `WithdrawalEntity`,
   `TimeDepositRepository` (Spring Data), and a mapper converting entity ↔ domain and DTO.

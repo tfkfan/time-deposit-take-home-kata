@@ -16,7 +16,7 @@ abstract class AbstractPostgresIntegrationTest {
         @ServiceConnection
         @JvmStatic
         val postgres: PostgreSQLContainer = PostgreSQLContainer(
-            DockerImageName.parse("postgres:17-alpine")
+            DockerImageName.parse("postgres:17")
         )
     }
 }

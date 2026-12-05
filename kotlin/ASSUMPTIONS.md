@@ -1,53 +1,40 @@
 # Assumptions
 
-Recorded as required by the kata brief (`ASSUMPTIONS.md`). The brief leaves several
-details open on purpose; each is captured below with what was assumed and why.
+Open problems and potential issues remaining after implementation.
 
-## 1. Database table and column naming
-- **Unclear:** the brief shows `timeDeposits` / `withdrawals` with camelCase column names.
-- **Assumed:** PostgreSQL snake_case names — `time_deposits`, `withdrawals`, and columns
-  `plan_type`, `opened_date`, `last_interest_applied_date`, `time_deposit_id`.
-- **Why:** snake_case is the Postgres convention and matches JPA's
-  `CamelCaseToUnderscoresNamingStrategy`; the brief's camelCase was read as a field-level
-  description, not a literal SQL contract.
+## Read-only git repository
+- The repo's `.git` lives outside the writable workspace and is read-only, so `git commit`
+  and `git tag` could not be run. The atomic-commit and SemVer/changelog steps (tasks 6.1
+  and 6.2) are therefore still outstanding.
 
-## 2. Money type
-- **Unclear:** "Decimal" is not a PostgreSQL type name.
-- **Assumed:** `NUMERIC(19, 2)` for both `balance` and `amount`.
-- **Why:** a single currency is assumed and the calculator always produces 2-decimal
-  balances, so fixed 2-decimal `NUMERIC` preserves values exactly and round-trips the
-  legacy `Double` domain without drift.
+## Spring Boot 4.2.0 has no Flyway auto-configuration
+- Spring Boot 4 removed Flyway's auto-configuration, so migrations do not run at startup by
+  default. A manual `FlywayConfiguration` bootstrap runs Flyway before JPA schema
+  validation; this is a divergence from the standard Spring Boot 3 setup and could break on
+  a future Flyway upgrade.
 
-## 3. Withdrawals are read-only data
-- **Unclear:** whether withdrawals affect the balance.
-- **Assumed:** withdrawals are returned as-is and never alter the balance; the
-  `TimeDepositCalculator` (which must stay unchanged) knows nothing about them.
-- **Why:** the calculator is the source of truth and has no withdrawal logic; changing
-  balance semantics would violate "keep its behaviour unchanged".
+## TestRestTemplate is not on the classpath
+- Spring Boot 4.2.0 moved `TestRestTemplate` into a module (`spring-boot-restclient`) that
+  is not a dependency here, so the endpoint integration test uses in-process MockMvc rather
+  than a real HTTP client. The design's "call both endpoints over HTTP" is therefore not
+  literally exercised.
 
-## 4. Ordering of results
-- **Unclear:** whether the list endpoints must return a specific order.
-- **Assumed:** results are ordered by deposit `id` (and withdrawals by `id`) for
-  deterministic responses.
-- **Why:** stable output makes the Cucumber scenarios and Swagger examples reproducible.
+## Testcontainers requires pre-pulled images
+- The integration tests pin `postgres:17`. In this offline environment Docker Hub pulls
+  fail (expired token) and Testcontainers' `ryuk` reaper image is unavailable, so the tests
+  must be run with `TESTCONTAINERS_RYUK_DISABLED=true`.
 
-## 5. Seeding
-- **Unclear:** what seed data to use.
-- **Assumed:** a Flyway migration (`V2__seed_deposits.sql`) inserts four demo deposits
-  (one per plan plus one unknown-plan type) with a couple of withdrawals.
-- **Why:** the brief says seeding is the implementer's job and must not be an endpoint;
-  Flyway keeps seeding versioned and reproducible.
+## Double money in the domain, NUMERIC(19,2) in the database
+- The unchanged calculator uses `Double`, while the schema stores `NUMERIC(19,2)`. The
+  mapper round-trips via `BigDecimal.valueOf`/`toDouble`, and literal-value tests guard the
+  cents, but any future code that does arithmetic on `Double` balances could reintroduce
+  rounding drift.
 
-## 6. Invalid input and unknown plans
-- **Unclear:** how to handle bad dates / unknown plan types.
-- **Assumed:** not required (the brief explicitly says handling invalid input and unknown
-  plan types is not required). Unknown plan types simply earn nothing, matching the
-  existing calculator.
+## Invalid input and unknown plan types are not handled
+- Per the brief, validation and unknown-plan handling are out of scope: the API does not
+  validate dates or plan types, and unknown plans silently earn nothing.
 
-## 7. Cucumber integration tests run against the dev cluster, not Testcontainers
-- **Unclear:** the default AGENTS.md guidance points at Testcontainers.
-- **Assumed (explicit instruction):** the Cucumber suite targets the already-running dev
-  cluster (`deploy-cluster.sh` / `docker/docker-compose.yml`) over HTTP + JDBC, with no
-  containers started by the test itself.
-- **Why:** the request was to test "on dev cluster (without test containers)". The
-  dedicated `cucumber` Maven profile keeps `mvn test` limited to fast unit tests.
+## Cucumber scenarios depend on a running dev cluster
+- The BDD suite talks to a running app plus Postgres over HTTP/JDBC and is excluded from the
+  default `mvn test`; `mvn -Pcucumber test` only passes when `./deploy-cluster.sh up` (or an
+  equivalent) has been started first.
